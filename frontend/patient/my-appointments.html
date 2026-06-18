@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Appointments - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="doctor-list.html">Find Doctors</a>
+            <a href="my-appointments.html">My Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- PAGE TITLE -->
+    <div class="dashboard">
+        <h2>My Appointments 📋</h2>
+        <p style="color:#64748b; margin-bottom:25px;">
+            View and manage all your appointments
+        </p>
+
+        <!-- APPOINTMENTS TABLE -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Doctor Name</th>
+                        <th>Specialization</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="appointmentsBody">
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:#64748b;">
+                            Loading appointments...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'patient') {
+            window.location.href = '../login.html';
+        }
+
+        // Load appointments
+        async function loadAppointments() {
+            try {
+                const response = await fetch(
+                    `http://localhost:5000/api/appointments/patient/${user.id}`
+                );
+                const appointments = await response.json();
+                displayAppointments(appointments);
+            } catch (error) {
+                document.getElementById('appointmentsBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:red;">
+                            Failed to load appointments!
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        // Display appointments
+        function displayAppointments(appointments) {
+            const tbody = document.getElementById('appointmentsBody');
+
+            if (appointments.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:#64748b;">
+                            No appointments found! 
+                            <a href="doctor-list.html" style="color:#2563eb;">
+                                Book one now
+                            </a>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appointments.map((apt, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>Dr. ${apt.doctor_name}</td>
+                    <td>${apt.specialization}</td>
+                    <td>${formatDate(apt.appointment_date)}</td>
+                    <td>${formatTime(apt.appointment_time)}</td>
+                    <td>
+                        <span class="badge badge-${apt.status}">
+                            ${apt.status.charAt(0).toUpperCase() + apt.status.slice(1)}
+                        </span>
+                    </td>
+                    <td>
+                        ${apt.status === 'pending' ? `
+                        <button class="btn btn-danger" 
+                            style="padding:6px 14px; font-size:13px;"
+                            onclick="cancelAppointment(${apt.id})">
+                            Cancel
+                        </button>` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Cancel appointment
+        async function cancelAppointment(id) {
+            if (!confirm('Are you sure you want to cancel this appointment?')) return;
+
+            try {
+                const response = await fetch(
+                    `http://localhost:5000/api/appointments/cancel/${id}`,
+                    { method: 'DELETE' }
+                );
+
+                if (response.ok) {
+                    alert('Appointment cancelled successfully!');
+                    loadAppointments();
+                }
+            } catch (error) {
+                alert('Failed to cancel appointment!');
+            }
+        }
+
+        // Format date
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-IN', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+        }
+
+        // Format time
+        function formatTime(timeStr) {
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const hour = h % 12 || 12;
+            return `${hour}:${minutes} ${ampm}`;
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+
+        loadAppointments();
+    </script>
+
+</body>
+</html>

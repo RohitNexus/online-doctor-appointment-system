@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Doctors - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="doctor-list.html">Find Doctors</a>
+            <a href="my-appointments.html">My Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- PAGE TITLE -->
+    <div style="padding: 30px 40px 0;">
+        <h2 style="font-size:28px;">Find a Doctor 👨‍⚕️</h2>
+        <p style="color:#64748b; margin-top:5px;">
+            Browse our verified doctors and book an appointment
+        </p>
+    </div>
+
+    <!-- SEARCH BAR -->
+    <div style="padding: 20px 40px;">
+        <input type="text" id="searchInput" placeholder="🔍 Search by name or specialization..."
+            style="width:100%; padding:14px 20px; border:2px solid #e2e8f0; 
+            border-radius:10px; font-size:15px; outline:none;"
+            onkeyup="filterDoctors()">
+    </div>
+
+    <!-- DOCTORS GRID -->
+    <div class="doctors-grid" id="doctorsGrid">
+        <p style="color:#64748b;">Loading doctors...</p>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check if user is logged in
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'patient') {
+            window.location.href = '../login.html';
+        }
+
+        let allDoctors = [];
+
+        // Load all doctors
+        async function loadDoctors() {
+            try {
+                const response = await fetch('http://localhost:5000/api/doctors');
+                allDoctors = await response.json();
+                displayDoctors(allDoctors);
+            } catch (error) {
+                document.getElementById('doctorsGrid').innerHTML = 
+                    '<p style="color:red;">Failed to load doctors. Please try again!</p>';
+            }
+        }
+
+        // Display doctors
+        function displayDoctors(doctors) {
+            const grid = document.getElementById('doctorsGrid');
+            if (doctors.length === 0) {
+                grid.innerHTML = '<p style="color:#64748b;">No doctors found!</p>';
+                return;
+            }
+
+            grid.innerHTML = doctors.map(doctor => `
+                <div class="doctor-card">
+                    <div class="avatar">👨‍⚕️</div>
+                    <h3>Dr. ${doctor.name}</h3>
+                    <p>🏥 ${doctor.specialization}</p>
+                    <p>📞 ${doctor.phone}</p>
+                    <p>⭐ ${doctor.experience} years experience</p>
+                    <p style="color:#2563eb; font-weight:600; margin:10px 0;">
+                        ₹${doctor.fees} consultation fee
+                        <p>📍 ${doctor.address}</p>
+                    </p>
+                    <a href="book-appointment.html?doctor_id=${doctor.id}&doctor_name=${doctor.name}&specialization=${doctor.specialization}&fees=${doctor.fees}" 
+                       class="btn btn-primary" style="width:100%; text-align:center; margin-top:10px;">
+                        Book Appointment
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        // Filter doctors by search
+        function filterDoctors() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allDoctors.filter(doctor =>
+                doctor.name.toLowerCase().includes(search) ||
+                doctor.specialization.toLowerCase().includes(search)
+            );
+            displayDoctors(filtered);
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+
+        loadDoctors();
+    </script>
+
+</body>
+</html>

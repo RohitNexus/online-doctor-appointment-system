@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MediBook</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="register.html">Register</a>
+        </div>
+    </nav>
+
+    <!-- LOGIN FORM -->
+    <div class="form-container">
+        <h2>Welcome Back 👋</h2>
+        <p style="text-align:center; color:#64748b; margin-bottom:25px;">
+            Login to your account
+        </p>
+
+        <div id="error-msg" style="display:none; background:#fee2e2; color:#991b1b; 
+             padding:12px; border-radius:8px; margin-bottom:20px; text-align:center;">
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="email" placeholder="Enter your email">
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Enter your password">
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;"
+            onclick="handleLogin()">
+            Login
+        </button>
+
+        <p style="text-align:center; margin-top:20px; color:#64748b;">
+            Don't have an account? 
+            <a href="register.html" style="color:#2563eb; font-weight:600;">Register here</a>
+        </p>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        async function handleLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('error-msg');
+
+            if (!email || !password) {
+                errorMsg.style.display = 'block';
+                errorMsg.textContent = 'Please fill in all fields!';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorMsg.style.display = 'block';
+                    errorMsg.textContent = data.message;
+                    return;
+                }
+
+                // Save user data to localStorage
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+
+                // Redirect based on role
+                if (data.user.role === 'patient') {
+                    window.location.href = 'patient/doctor-list.html';
+                } else if (data.user.role === 'doctor') {
+                    window.location.href = 'doctor/doctor-dashboard.html';
+                } else if (data.user.role === 'admin') {
+                    window.location.href = 'admin/admin-dashboard.html';
+                }
+
+            } catch (error) {
+                errorMsg.style.display = 'block';
+                errorMsg.textContent = 'Server error. Please try again!';
+            }
+        }
+    </script>
+
+</body>
+</html>

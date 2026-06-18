@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Doctors - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="admin-dashboard.html">Dashboard</a>
+            <a href="manage-doctors.html">Doctors</a>
+            <a href="manage-patients.html">Patients</a>
+            <a href="manage-appointments.html">Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <div class="dashboard">
+        <h2>Manage Doctors 👨‍⚕️</h2>
+        <p style="color:#64748b; margin-bottom:25px;">
+            View and manage all registered doctors
+        </p>
+
+        <!-- DOCTORS TABLE -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Specialization</th>
+                        <th>Phone</th>
+                        <th>Experience</th>
+                        <th>Fees</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="doctorsBody">
+                    <tr>
+                        <td colspan="8" style="text-align:center; color:#64748b;">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'admin') {
+            window.location.href = '../login.html';
+        }
+
+        async function loadDoctors() {
+            try {
+                const response = await fetch('http://localhost:5000/api/admin/doctors');
+                const doctors = await response.json();
+                displayDoctors(doctors);
+            } catch (error) {
+                document.getElementById('doctorsBody').innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align:center; color:red;">
+                            Failed to load doctors!
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        function displayDoctors(doctors) {
+            const tbody = document.getElementById('doctorsBody');
+
+            if (doctors.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align:center; color:#64748b;">
+                            No doctors registered yet!
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = doctors.map((doctor, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>Dr. ${doctor.name}</td>
+                    <td>${doctor.email}</td>
+                    <td>${doctor.specialization}</td>
+                    <td>${doctor.phone}</td>
+                    <td>${doctor.experience} years</td>
+                    <td>₹${doctor.fees}</td>
+                    <td>
+                        <button class="btn btn-danger"
+                            style="padding:6px 14px; font-size:13px;"
+                            onclick="deleteDoctor(${doctor.id})">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function deleteDoctor(id) {
+            if (!confirm('Are you sure you want to delete this doctor?')) return;
+
+            try {
+                const response = await fetch(
+                    `http://localhost:5000/api/admin/doctor/${id}`,
+                    { method: 'DELETE' }
+                );
+
+                if (response.ok) {
+                    alert('Doctor deleted successfully!');
+                    loadDoctors();
+                }
+            } catch (error) {
+                alert('Failed to delete doctor!');
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+
+        loadDoctors();
+    </script>
+
+</body>
+</html>

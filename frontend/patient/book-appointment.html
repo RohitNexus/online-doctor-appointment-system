@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="doctor-list.html">Find Doctors</a>
+            <a href="my-appointments.html">My Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- BOOKING FORM -->
+    <div class="form-container" style="max-width:550px;">
+        <h2>Book Appointment 📅</h2>
+        <p style="text-align:center; color:#64748b; margin-bottom:25px;">
+            Fill in the details to book your appointment
+        </p>
+
+        <div id="error-msg" style="display:none; background:#fee2e2; color:#991b1b;
+             padding:12px; border-radius:8px; margin-bottom:20px; text-align:center;">
+        </div>
+
+        <div id="success-msg" style="display:none; background:#d1fae5; color:#065f46;
+             padding:12px; border-radius:8px; margin-bottom:20px; text-align:center;">
+        </div>
+
+        <!-- DOCTOR INFO -->
+        <div style="background:#f1f5f9; padding:20px; border-radius:10px; margin-bottom:25px;">
+            <h3 style="margin-bottom:10px; color:#2563eb;">Doctor Details</h3>
+            <p><strong>Name:</strong> Dr. <span id="doctorName"></span></p>
+            <p style="margin-top:8px;">
+                <strong>Specialization:</strong> <span id="doctorSpec"></span>
+            </p>
+            <p style="margin-top:8px;">
+                <strong>Fees:</strong> ₹<span id="doctorFees"></span>
+            </p>
+        </div>
+
+        <div class="form-group">
+            <label>Select Date</label>
+            <input type="date" id="appointment_date" min="">
+        </div>
+
+        <div class="form-group">
+            <label>Select Time</label>
+            <select id="appointment_time">
+                <option value="">-- Select Time --</option>
+                <option value="09:00">09:00 AM</option>
+                <option value="09:30">09:30 AM</option>
+                <option value="10:00">10:00 AM</option>
+                <option value="10:30">10:30 AM</option>
+                <option value="11:00">11:00 AM</option>
+                <option value="11:30">11:30 AM</option>
+                <option value="12:00">12:00 PM</option>
+                <option value="14:00">02:00 PM</option>
+                <option value="14:30">02:30 PM</option>
+                <option value="15:00">03:00 PM</option>
+                <option value="15:30">03:30 PM</option>
+                <option value="16:00">04:00 PM</option>
+                <option value="16:30">04:30 PM</option>
+                <option value="17:00">05:00 PM</option>
+            </select>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;"
+            onclick="bookAppointment()">
+            Confirm Booking
+        </button>
+
+        <a href="doctor-list.html" class="btn" 
+           style="width:100%; text-align:center; margin-top:10px; 
+           border:2px solid #2563eb; color:#2563eb; background:white;">
+            Back to Doctors
+        </a>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'patient') {
+            window.location.href = '../login.html';
+        }
+
+        // Get doctor details from URL
+        const params = new URLSearchParams(window.location.search);
+        const doctorId = params.get('doctor_id');
+        const doctorName = params.get('doctor_name');
+        const specialization = params.get('specialization');
+        const fees = params.get('fees');
+
+        // Show doctor details
+        document.getElementById('doctorName').textContent = doctorName;
+        document.getElementById('doctorSpec').textContent = specialization;
+        document.getElementById('doctorFees').textContent = fees;
+
+        // Set minimum date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('appointment_date').min = today;
+
+        async function bookAppointment() {
+            const date = document.getElementById('appointment_date').value;
+            const time = document.getElementById('appointment_time').value;
+            const errorMsg = document.getElementById('error-msg');
+            const successMsg = document.getElementById('success-msg');
+
+            errorMsg.style.display = 'none';
+            successMsg.style.display = 'none';
+
+            if (!date || !time) {
+                errorMsg.style.display = 'block';
+                errorMsg.textContent = 'Please select date and time!';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/appointments/book', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: user.id,
+                        doctor_id: doctorId,
+                        appointment_date: date,
+                        appointment_time: time
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorMsg.style.display = 'block';
+                    errorMsg.textContent = data.message;
+                    return;
+                }
+
+                successMsg.style.display = 'block';
+                successMsg.textContent = 'Appointment booked successfully! Redirecting...';
+
+                setTimeout(() => {
+                    window.location.href = 'my-appointments.html';
+                }, 2000);
+
+            } catch (error) {
+                errorMsg.style.display = 'block';
+                errorMsg.textContent = 'Server error. Please try again!';
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+    </script>
+
+</body>
+</html>

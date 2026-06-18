@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Patients - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="admin-dashboard.html">Dashboard</a>
+            <a href="manage-doctors.html">Doctors</a>
+            <a href="manage-patients.html">Patients</a>
+            <a href="manage-appointments.html">Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <div class="dashboard">
+        <h2>Manage Patients 🧑‍⚕️</h2>
+        <p style="color:#64748b; margin-bottom:25px;">
+            View and manage all registered patients
+        </p>
+
+        <!-- PATIENTS TABLE -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Registered On</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="patientsBody">
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:#64748b;">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'admin') {
+            window.location.href = '../login.html';
+        }
+
+        async function loadPatients() {
+            try {
+                const response = await fetch('http://localhost:5000/api/admin/patients');
+                const patients = await response.json();
+                displayPatients(patients);
+            } catch (error) {
+                document.getElementById('patientsBody').innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:red;">
+                            Failed to load patients!
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        function displayPatients(patients) {
+            const tbody = document.getElementById('patientsBody');
+
+            if (patients.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:#64748b;">
+                            No patients registered yet!
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = patients.map((patient, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${patient.name}</td>
+                    <td>${patient.email}</td>
+                    <td>${formatDate(patient.created_at)}</td>
+                    <td>
+                        <button class="btn btn-danger"
+                            style="padding:6px 14px; font-size:13px;"
+                            onclick="deletePatient(${patient.id})">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function deletePatient(id) {
+            if (!confirm('Are you sure you want to delete this patient?')) return;
+
+            try {
+                const response = await fetch(
+                    `http://localhost:5000/api/admin/patient/${id}`,
+                    { method: 'DELETE' }
+                );
+
+                if (response.ok) {
+                    alert('Patient deleted successfully!');
+                    loadPatients();
+                }
+            } catch (error) {
+                alert('Failed to delete patient!');
+            }
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-IN', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+
+        loadPatients();
+    </script>
+
+</body>
+</html>

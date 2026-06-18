@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Appointments - MediBook</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a href="../index.html" class="logo">🏥 MediBook</a>
+        <div class="nav-links">
+            <a href="doctor-dashboard.html">Dashboard</a>
+            <a href="view-appointments.html">View Appointments</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <div class="dashboard">
+        <h2>All Appointments 📋</h2>
+        <p style="color:#64748b; margin-bottom:25px;">
+            View and manage all your patient appointments
+        </p>
+
+        <!-- FILTER -->
+        <div style="margin-bottom:20px;">
+            <select id="statusFilter" onchange="filterAppointments()"
+                style="padding:10px 20px; border:2px solid #e2e8f0; 
+                border-radius:8px; font-size:15px; outline:none; cursor:pointer;">
+                <option value="all">All Appointments</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+        </div>
+
+        <!-- APPOINTMENTS TABLE -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Patient Name</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="appointmentsBody">
+                    <tr>
+                        <td colspan="6" style="text-align:center; color:#64748b;">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 MediBook. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'doctor') {
+            window.location.href = '../login.html';
+        }
+
+        let allAppointments = [];
+
+        async function loadAppointments() {
+            try {
+                // Get doctor id
+                const res = await fetch('http://localhost:5000/api/doctors');
+                const doctors = await res.json();
+                const doctor = doctors.find(d => d.email === user.email);
+
+                if (!doctor) {
+                    document.getElementById('appointmentsBody').innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:red;">
+                                Doctor profile not found!
+                            </td>
+                        </tr>`;
+                    return;
+                }
+
+                // Get appointments
+                const aptRes = await fetch(
+                    `http://localhost:5000/api/appointments/doctor/${doctor.id}`
+                );
+                allAppointments = await aptRes.json();
+                displayAppointments(allAppointments);
+
+            } catch (error) {
+                document.getElementById('appointmentsBody').innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center; color:red;">
+                            Failed to load appointments!
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        function displayAppointments(appointments) {
+            const tbody = document.getElementById('appointmentsBody');
+
+            if (appointments.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center; color:#64748b;">
+                            No appointments found!
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appointments.map((apt, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${apt.patient_name}</td>
+                    <td>${formatDate(apt.appointment_date)}</td>
+                    <td>${formatTime(apt.appointment_time)}</td>
+                    <td>
+                        <span class="badge badge-${apt.status}">
+                            ${apt.status.charAt(0).toUpperCase() + apt.status.slice(1)}
+                        </span>
+                    </td>
+                    <td>
+                        ${apt.status === 'pending' ? `
+                        <button class="btn btn-success"
+                            style="padding:6px 14px; font-size:13px; margin-right:5px;"
+                            onclick="updateStatus(${apt.id}, 'confirmed')">
+                            Confirm
+                        </button>
+                        <button class="btn btn-danger"
+                            style="padding:6px 14px; font-size:13px;"
+                            onclick="updateStatus(${apt.id}, 'cancelled')">
+                            Cancel
+                        </button>` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterAppointments() {
+            const filter = document.getElementById('statusFilter').value;
+            if (filter === 'all') {
+                displayAppointments(allAppointments);
+            } else {
+                const filtered = allAppointments.filter(a => a.status === filter);
+                displayAppointments(filtered);
+            }
+        }
+
+        async function updateStatus(id, status) {
+            try {
+                const response = await fetch(
+                    `http://localhost:5000/api/appointments/status/${id}`,
+                    {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status })
+                    }
+                );
+
+                if (response.ok) {
+                    alert(`Appointment ${status} successfully!`);
+                    loadAppointments();
+                }
+            } catch (error) {
+                alert('Failed to update status!');
+            }
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-IN', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+        }
+
+        function formatTime(timeStr) {
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const hour = h % 12 || 12;
+            return `${hour}:${minutes} ${ampm}`;
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '../login.html';
+        }
+
+        loadAppointments();
+    </script>
+
+</body>
+</html>
